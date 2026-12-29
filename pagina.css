@@ -1,0 +1,31 @@
+/* Páginas públicas */
+.w{max-width:1080px;margin:auto;padding-inline:18px}
+.topo{background:var(--azul);color:#fff}.topo .w{display:flex;justify-content:space-between;align-items:center;min-height:66px;gap:12px}
+.topo a{color:#fff;font-weight:600}.topo .marca,.marca{font-family:Cartaz,sans-serif;font-weight:400;font-size:25px;color:var(--amarelo);text-decoration:none}
+.cartaz{background:var(--amarelo);padding:44px 0 48px}
+.cartaz h1{font-size:clamp(38px,7.2vw,72px);line-height:1;color:var(--vermelho);max-width:14ch}
+.cartaz .w{display:grid;gap:30px}
+.cartaz p.lead{font-size:19px;max-width:44ch;margin-top:16px}
+.conta{background:#fff;border-radius:10px;padding:20px 18px}
+.conta label{display:block;font-weight:600;font-size:15.5px;margin-bottom:12px}.conta label :is(input,select){margin-top:5px;font-weight:400}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.veredito{border-top:3px dashed var(--linha);padding-top:14px;text-align:center}
+.veredito .preco{display:block;font-size:min(76px,18vw);margin:4px 0 8px}
+.veredito b{white-space:nowrap}
+.fala{border-radius:6px;padding:11px 12px;margin:12px 0;font-weight:600}.fala.mal{background:#fde2df;color:#8a0d09}.fala.ok{background:#dff3e7;color:#084a2d}.fala.nota{background:#e3e8fa;color:var(--azul)}
+section{padding:58px 0}
+section h2{font-size:clamp(30px,4.6vw,46px);max-width:20ch}
+section h2+p{margin-top:12px;font-size:18.5px;max-width:58ch}
+.passos{display:grid;gap:34px;margin-top:30px}
+.passos figure{margin:0}.passos img{width:100%;max-width:330px;height:auto;display:block;margin:auto;border:1px solid var(--linha);border-radius:16px}
+.passos h3{font-size:24px;margin-top:16px}.passos figcaption p{margin-top:6px}
+.azul{background:var(--azul);color:#fff}.azul h2,.azul h3{color:var(--amarelo)}
+.fichas{display:grid;gap:26px;margin-top:28px}.fichas ul{list-style:none;margin:8px 0 0;padding:0}.fichas li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff3d}.fichas li b{color:var(--amarelo);white-space:nowrap}
+.compra{background:var(--vermelho);color:#fff}.compra h2{color:#fff}.compra .preco{color:var(--amarelo);font-size:min(150px,29vw);display:block;margin:14px 0 6px}
+.compra ul{padding-left:20px;display:grid;gap:7px;margin:20px 0 24px;max-width:60ch}.compra .bt{background:var(--amarelo);color:var(--tinta);font-size:19px;min-height:58px;padding-inline:28px}.compra a:not(.bt){color:#fff}
+details{border-bottom:1px solid var(--linha);padding:4px 0}summary{font-weight:700;font-size:18.5px;padding:14px 0;cursor:pointer;min-height:48px}details p{padding:0 0 16px;max-width:66ch}
+footer{background:var(--papel);padding:34px 0;font-size:15.5px}footer p+p{margin-top:8px}
+.texto{max-width:720px;padding-block:36px 60px}.texto h1{font-size:clamp(32px,6vw,46px)}.texto h2{font-size:25px;margin:34px 0 8px}.texto p,.texto ul,.texto table{margin:12px 0}.texto ul,.texto ol{padding-left:22px}.texto li{margin:6px 0}
+.texto table{width:100%;border-collapse:collapse}.texto td,.texto th{padding:9px 6px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}.texto td:last-child,.texto th:last-child{text-align:right;white-space:nowrap}
+.faixa{background:var(--amarelo);border-radius:8px;padding:20px 18px;margin:20px 0}.faixa .preco{font-size:min(64px,15vw);display:block;margin:6px 0}
+@media(min-width:820px){.cartaz .w{grid-template-columns:1.05fr .95fr;align-items:center}.passos{grid-template-columns:repeat(3,1fr);gap:26px}.fichas{grid-template-columns:repeat(5,1fr);gap:24px}.fichas li{display:block}.fichas li b{display:block}section{padding:80px 0}.conta{padding:26px}}
