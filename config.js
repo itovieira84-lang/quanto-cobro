@@ -1,3 +1,3 @@
 // Ligue aqui a cobrança. "api" é o endereço da função de pagamento (pasta funcao).
-// Enquanto "api" estiver vazio, o app mostra que é uma versão de teste.
-window.QC = { api: '', preco: 32, suporte: 'nextgenempreendedorismo@gmail.com' };
+// Com "api" vazio, a venda fica fechada e o app segue na versão grátis.
+window.QC = { api: 'https://emtjazkyafabapmnxqdv.supabase.co/functions/v1/quanto-cobro', preco: 32, suporte: 'nextgenempreendedorismo@gmail.com' };

@@ -66,17 +66,29 @@ async function confere(tentativas) {
   let ch; try { ch = localStorage.getItem('qc-compra'); } catch {} if (!ch || !QC.api) return;
   abrir('<h2 id="dlgt">Conferindo o pagamento</h2><p>O Pix costuma cair em segundos. O cartão pode levar alguns minutos.</p>');
   for (let i = 0; i < tentativas; i++) {
-    try { const r = await chamar('/acesso', { checkout: ch }); if (r.ok) { liberar({ checkout: ch }); localStorage.removeItem('qc-compra'); abrir('<h2 id="dlgt">Tudo liberado</h2><p>Obrigado pela compra. Comece trocando os preços dos ingredientes pelos que você paga.</p><button class="bt" data-a="ir" data-v="ingredientes">Ajustar ingredientes</button>'); ir(aba); return; } } catch {}
+    try { const r = await chamar('/acesso', { checkout: ch }); if (r.ok) { liberar({ checkout: ch, guia: r.guia }); localStorage.removeItem('qc-compra'); abrir('<h2 id="dlgt">Tudo liberado</h2><p>Obrigado pela compra. Comece trocando os preços dos ingredientes pelos que você paga.</p><button class="bt" data-a="ir" data-v="ingredientes">Ajustar ingredientes</button>'); ir(aba); return; } } catch {}
     await new Promise(r => setTimeout(r, 4000));
   }
   abrir(`<h2 id="dlgt">Ainda não vimos o pagamento</h2><p>Se você já pagou, espere uns minutos e confira de novo. Nada se perde.</p><button class="bt" data-a="confere">Conferir de novo</button><button class="bt o" data-a="jacomprei">Achar pelo e-mail e CPF</button><button class="bt l" data-a="fechar">Fechar</button>`);
+}
+async function guia(bt) { // o arquivo do site é fechado; a chave só vem com a compra confirmada
+  bt.disabled = true;
+  try {
+    if (!S.lic.guia) { const r = await chamar('/acesso', { checkout: S.lic.checkout }); if (!r.guia) throw 0; S.lic.guia = r.guia; salvar(); }
+    const f = await fetch('guia.bin'); if (!f.ok) throw 0; const b = new Uint8Array(await f.arrayBuffer());
+    const k = await crypto.subtle.importKey('raw', Uint8Array.from(atob(S.lic.guia), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+    const pdf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' })); a.download = 'guia-do-preco-certo.pdf';
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+  } catch { aviso('O guia não abriu agora. Confira a internet e tente de novo.'); }
+  bt.disabled = false;
 }
 function jacomprei() {
   abrir(`<h2 id="dlgt">Já comprei</h2><p>Use o e-mail e o CPF ou CNPJ que você informou no pagamento.</p><form data-f="recuperar" style="display:grid;gap:12px;margin-top:12px"><label>E-mail<input name="email" type="email" autocomplete="email" required></label><label>CPF ou CNPJ<input name="doc" inputmode="numeric" autocomplete="off" required></label><button class="bt">Liberar neste aparelho</button></form><p class="dica" style="margin-top:10px">Esses dados só servem para achar a compra no Asaas. O app não guarda.</p><button class="bt l" data-a="fechar">Fechar</button>`);
 }
 async function revalida() { // confere uma vez por mês se a compra não foi devolvida
   if (!S.lic?.ok || !S.lic.checkout || !QC.api || Date.now() - S.lic.em < 30 * 864e5) return;
-  try { const r = await chamar('/acesso', { checkout: S.lic.checkout }); if (r.ok) S.lic.em = Date.now(); else if (r.devolvida) S.lic = null; salvar(); topo(); } catch {}
+  try { const r = await chamar('/acesso', { checkout: S.lic.checkout }); if (r.ok) { S.lic.em = Date.now(); S.lic.guia = r.guia || S.lic.guia; } else if (r.devolvida) S.lic = null; salvar(); topo(); } catch {}
 }
 const exige = m => pago() || (oferta(m), false);
 
@@ -212,7 +224,7 @@ const T = {
     <label class="largo">Arredondar os preços<select id="c-arred" data-s="cfg.arred">${[[0, 'Sozinho, conforme o valor'], [0.05, 'De 5 em 5 centavos'], [0.1, 'De 10 em 10 centavos'], [0.5, 'De 50 em 50 centavos'], [1, 'De real em real']].map(([v, t]) => `<option value="${v}" ${n(S.cfg.arred) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label class="largo">Nome do seu negócio<input id="c-neg" data-t="cfg.negocio" value="${esc(S.cfg.negocio)}" maxlength="50"></label></div>
     <h2>Seus dados</h2><div class="caixa"><p>Tudo fica só neste aparelho. Faça uma cópia de vez em quando, para não perder se trocar de celular.</p><div class="linha" style="margin-top:12px"><button class="bt o" data-a="backup">Fazer cópia</button><button class="bt o" data-a="volta">Trazer cópia</button></div></div>
-    <h2>Sua compra</h2><div class="caixa">${pago() ? `<p>App liberado neste aparelho${S.lic.teste ? ', em modo de teste' : ''}.</p>${QC.previa ? '<p style="margin-top:8px">O Guia do preço certo abre aqui na versão publicada.</p>' : '<p style="margin-top:8px"><a href="guia-do-preco-certo.pdf">Abrir o Guia do preço certo</a></p>'}` : '<button class="bt v" data-a="oferta">Liberar tudo por R$ 32</button> <button class="bt l" data-a="jacomprei">Já comprei</button>'}
+    <h2>Sua compra</h2><div class="caixa">${pago() ? `<p>App liberado neste aparelho${S.lic.teste ? ', em modo de teste' : ''}.</p>${QC.previa ? '<p style="margin-top:8px">O Guia do preço certo abre aqui na versão publicada.</p>' : '<p style="margin-top:8px"><button class="bt o" data-a="guia">Baixar o Guia do preço certo</button></p>'}` : '<button class="bt v" data-a="oferta">Liberar tudo por R$ 32</button> <button class="bt l" data-a="jacomprei">Já comprei</button>'}
     <p class="dica" style="margin-top:12px">Dúvida, desistência ou problema: <a href="mailto:${QC.suporte}">${QC.suporte}</a><br><a href="../termos.html">Termos de uso</a> e <a href="../privacidade.html">privacidade</a></p></div>`;
   }
 };
@@ -231,7 +243,7 @@ const pegar = p => p.split('.').reduce((o, k) => o?.[k], S);
 function por(p, v) { const k = p.split('.'), u = k.pop(), o = k.reduce((a, x) => a?.[x], S); if (o) o[u] = v; }
 const escolher = (tit, itens, a) => abrir(`<h2 id="dlgt">${tit}</h2><input id="busca2" type="search" placeholder="Procurar" aria-label="Procurar"><ul class="lista bus" style="padding:0">${itens.map(([k, t, d]) => `<li><button class="item" data-a="${a}" data-v="${esc(k)}"><span><b>${esc(t)}</b><small>${esc(d)}</small></span></button></li>`).join('')}</ul>${a === 'poeItem' ? '<button class="bt o" data-a="novoIng">Criar ingrediente novo</button>' : ''}<button class="bt l" data-a="fechar">Cancelar</button>`);
 const A = {
-  ir: v => ir(v), fechar, oferta: () => oferta(), comprar: (_, b) => comprar(b), jacomprei, confere: () => confere(8),
+  ir: v => ir(v), fechar, oferta: () => oferta(), comprar: (_, b) => comprar(b), jacomprei, guia: (_, b) => guia(b), confere: () => confere(8),
   teste() { if (!QC.previa) return; liberar({ teste: true }); fechar(); desenha(); aviso('Tudo liberado para teste'); },
   receita: v => ir('receitas', v),
   nova() {
@@ -303,7 +315,7 @@ document.addEventListener('submit', async e => {
   if (f.dataset.f === 'recuperar') {
     if (!QC.api) return comprar();
     const b = f.querySelector('.bt'); b.disabled = true; b.textContent = 'Procurando…';
-    try { const r = await chamar('/recuperar', { email: d.email, doc: d.doc.replace(/\D/g, '') }); if (r.ok) { liberar({ checkout: r.checkout }); fechar(); desenha(); aviso('Compra encontrada. Tudo liberado.'); return; } aviso('Não achamos compra com esses dados'); } catch (x) { aviso(x.message); }
+    try { const r = await chamar('/recuperar', { email: d.email, doc: d.doc.replace(/\D/g, '') }); if (r.ok) { liberar({ checkout: r.checkout, guia: r.guia }); fechar(); desenha(); aviso('Compra encontrada. Tudo liberado.'); return; } aviso('Não achamos compra com esses dados'); } catch (x) { aviso(x.message); }
     b.disabled = false; b.textContent = 'Tentar de novo';
   }
 });
