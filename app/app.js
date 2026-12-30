@@ -62,14 +62,19 @@ async function comprar(bt) {
   catch (e) { bt.disabled = false; bt.textContent = 'Tentar de novo'; aviso(e.message); }
 }
 function liberar(lic) { S.lic = { ...lic, ok: true, em: Date.now() }; salvar(); topo(); }
+const pendente = () => { try { return localStorage.getItem('qc-compra'); } catch { return null; } };
+async function veCompra() { // true só quando o Asaas confirma o pagamento
+  const ch = pendente(); if (!ch || !QC.api) return false;
+  const r = await chamar('/acesso', { checkout: ch }).catch(() => ({})); if (!r.ok) return false;
+  liberar({ checkout: ch, guia: r.guia }); localStorage.removeItem('qc-compra');
+  ir(aba); abrir('<h2 id="dlgt">Tudo liberado</h2><p>Obrigado pela compra. Comece trocando os preços dos ingredientes pelos que você paga.</p><button class="bt" data-a="ir" data-v="ingredientes">Ajustar ingredientes</button>'); return true;
+}
 async function confere(tentativas) {
-  let ch; try { ch = localStorage.getItem('qc-compra'); } catch {} if (!ch || !QC.api) return;
-  abrir('<h2 id="dlgt">Conferindo o pagamento</h2><p>O Pix costuma cair em segundos. O cartão pode levar alguns minutos.</p>');
-  for (let i = 0; i < tentativas; i++) {
-    try { const r = await chamar('/acesso', { checkout: ch }); if (r.ok) { liberar({ checkout: ch, guia: r.guia }); localStorage.removeItem('qc-compra'); abrir('<h2 id="dlgt">Tudo liberado</h2><p>Obrigado pela compra. Comece trocando os preços dos ingredientes pelos que você paga.</p><button class="bt" data-a="ir" data-v="ingredientes">Ajustar ingredientes</button>'); ir(aba); return; } } catch {}
-    await new Promise(r => setTimeout(r, 4000));
-  }
-  abrir(`<h2 id="dlgt">Ainda não vimos o pagamento</h2><p>Se você já pagou, espere uns minutos e confira de novo. Nada se perde.</p><button class="bt" data-a="confere">Conferir de novo</button><button class="bt o" data-a="jacomprei">Achar pelo e-mail e CPF</button><button class="bt l" data-a="fechar">Fechar</button>`);
+  if (!QC.api || pago()) return;
+  if (pendente()) abrir('<h2 id="dlgt">Conferindo o pagamento</h2><p>O Pix costuma cair em segundos. O cartão pode levar alguns minutos.</p>');
+  for (let i = 0; i < tentativas && pendente(); i++) { if (await veCompra()) return; await new Promise(r => setTimeout(r, 4000)); }
+  if (pago()) return;
+  abrir(`<h2 id="dlgt">Ainda não vimos o pagamento</h2><p>Se você já pagou, espere uns minutos e confira de novo. Nada se perde.</p>${pendente() ? '<button class="bt" data-a="confere">Conferir de novo</button>' : ''}<button class="bt o" data-a="jacomprei">Achar pelo e-mail e CPF</button><button class="bt l" data-a="fechar">Fechar</button>`);
 }
 async function guia(bt) { // o arquivo do site é fechado; a chave só vem com a compra confirmada
   bt.disabled = true;
@@ -320,7 +325,12 @@ document.addEventListener('submit', async e => {
   }
 });
 desenha();
-if (/[?&]pago=1/.test(location.search)) confere(15); else revalida();
+if (/[?&]pago=1/.test(location.search)) confere(15);
+else { // quem pagou e voltou por outro caminho também é liberado
+  const volta = () => { if (!pago() && pendente() && document.visibilityState === 'visible') veCompra(); };
+  if (pago()) revalida(); else volta();
+  addEventListener('pageshow', e => { if (e.persisted) volta(); }); document.addEventListener('visibilitychange', volta);
+}
 if (/[?&]comprar=1/.test(location.search) && !pago()) oferta();
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
